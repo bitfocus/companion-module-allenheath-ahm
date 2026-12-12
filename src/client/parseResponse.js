@@ -24,7 +24,7 @@ const MUTE_HANDLERS = {
 }
 
 export function parseResponse(data) {
-	const { companion, state, poller } = getContext()
+	const { companion, state, poller, fader } = getContext()
 
 	if (data[0] === 0xf0) {
 		// receiving SysEx data
@@ -110,6 +110,7 @@ export function parseResponse(data) {
 		let preset = presetId + presetIdOffset * 128 + 1
 
 		state.setPreset(preset)
+		fader.cancelAll() // a preset sets the levels, a running fade would overwrite them
 		// run poller, to request new levels and mutes after preset recall
 		poller.poll()
 
