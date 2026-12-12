@@ -25,6 +25,7 @@ export const ActionId = {
 	FadeInputLevel: 'fade_level_input',
 	FadeZoneLevel: 'fade_level_zone',
 	FadeControlGroupLevel: 'fade_level_controlgroup',
+	FadeInputToZoneSendLevel: 'fade_send_level_input_zone',
 	RecallPreset: 'preset_recall',
 	PlaybackTrack: 'playback_track',
 	MuteInputToZone: 'input_to_zone',
@@ -413,6 +414,20 @@ export function getActions(numberOfInputs, numberOfZones, numberOfControlGroups)
 		},
 	}
 
+	actions[ActionId.FadeInputToZoneSendLevel] = {
+		name: 'Fade Input to Zone Send Level',
+		options: fadeLevelOptions('Input', numberOfInputs).concat(listOptions('Zone', numberOfZones)),
+		callback: (action) => {
+			const inputNum = action.options.fade_ch_number
+			const zoneNum = action.options.number
+			const level = parseInt(action.options.level)
+			const fadeTime = action.options.fade_time
+
+			log.debug(ActionId.FadeInputToZoneSendLevel, { inputNum, zoneNum, level, fadeTime })
+			fader.fadeSend(inputNum, zoneNum, level, fadeTime)
+		},
+	}
+
 	actions[ActionId.AdjustInputToZoneSendLevel] = {
 		name: 'Increment/Decrement Input to Zone Send Level',
 		options: adjustLevelOptions('Input', numberOfInputs).concat(listOptions('Zone', numberOfZones)),
@@ -421,6 +436,7 @@ export function getActions(numberOfInputs, numberOfZones, numberOfControlGroups)
 			const toChNum = action.options.number
 			const increment = action.options.incdec == 'inc'
 
+			fader.cancelSend(fromChNum, toChNum)
 			tcpClient.queue(adjustSendLevel(SendType.InputToZone, fromChNum, toChNum, increment))
 			setTimeout(() => {
 				tcpClient.queue(requestSendInfo(SendType.InputToZone, SendInfoType.LEVEL, fromChNum, toChNum))

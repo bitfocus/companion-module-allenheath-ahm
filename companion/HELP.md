@@ -18,6 +18,6 @@ Moving forward, we recommend you create a local variable to use a feedback (leve
 
 ## Fading Levels
 
-The **Fade Level** actions change a level gradually to the chosen level over the fade time (in milliseconds), instead of switching it at once. The fade starts from the level the AHM reports when the fade starts. A new level is sent at most every 100 ms.
+The **Fade Level** actions and **Fade Input to Zone Send Level** change a level gradually to the chosen level over the fade time (in milliseconds), instead of switching it at once. The fade starts from the level the AHM reports when the fade starts. A new level is sent at most every 100 ms.
 
 A fade stops when the same channel gets another fade, **Set Level**, or **Increment/Decrement**, when a preset is recalled, or when the connection is lost. The level stays where the fade stopped.

@@ -1,4 +1,6 @@
 import { requestLevelInfo, setLevel } from '../formatMIDI/channels.js'
+import { requestSendInfo, setSendLevel } from '../formatMIDI/sends.js'
+import { ChannelType, SendInfoType, SendType } from '../utility/constants.js'
 import { getContext } from '../context.js'
 import { createLogger } from '../utility/log.js'
 
@@ -9,8 +11,8 @@ const RESPONSE_CHECK_MS = 20
 
 /**
  * Level fade factory function. Fades a level from its current value to a target value by sending
- * set level commands. Only one fade runs per channel, a new one replaces it.
- * @returns {{fade: Function, cancel: Function, cancelAll: Function}} Returns helper functions
+ * set level commands. Only one fade runs per channel or send, a new one replaces it.
+ * @returns {{fade: Function, fadeSend: Function, cancel: Function, cancelSend: Function, cancelAll: Function}}
  */
 export function createFader() {
 	const fades = new Map()
@@ -36,6 +38,26 @@ export function createFader() {
 	}
 
 	/**
+	 * Fades the send level of an input to a zone.
+	 * @param {Number} inputNum - Input number (1-indexed)
+	 * @param {Number} zoneNum - Zone number (1-indexed)
+	 * @param {Number} level - Raw decimal level value to fade to
+	 * @param {Number} fadeTime - Duration of the fade in ms
+	 * @returns {void}
+	 */
+	function fadeSend(inputNum, zoneNum, level, fadeTime) {
+		const { state } = getContext()
+		const id = `FADE_SEND_${inputNum}_${zoneNum}`
+
+		startFade(id, level, fadeTime, {
+			track: () => state.addSend(ChannelType.Input, inputNum, zoneNum, id, 'FADE').send,
+			untrack: () => state.removeSend(id),
+			requestLevel: () => requestSendInfo(SendType.InputToZone, SendInfoType.LEVEL, inputNum, zoneNum),
+			setLevel: (lvl) => setSendLevel(SendType.InputToZone, inputNum, zoneNum, lvl),
+		})
+	}
+
+	/**
 	 * Starts a fade and logs it if it fails.
 	 * @param {String} id - Fade ID, also used to track the channel while it fades
 	 * @param {Number} targetLevel - Raw decimal level value to fade to
@@ -52,7 +74,7 @@ export function createFader() {
 
 	/**
 	 * Requests the current level, then sends a level step every STEP_INTERVAL_MS until the target is reached.
-	 * The channel is tracked during the fade, otherwise the AHM's level response would not be stored.
+	 * The channel or send is tracked during the fade, otherwise the AHM's level response would not be stored.
 	 * @param {String} id - Fade ID
 	 * @param {Number} targetLevel - Raw decimal level value to fade to
 	 * @param {Number} fadeTime - Duration of the fade in ms
@@ -122,7 +144,9 @@ export function createFader() {
 
 	return {
 		fade,
+		fadeSend,
 		cancel: (type, chNumber) => cancel(`FADE_${type}_${chNumber}`),
+		cancelSend: (inputNum, zoneNum) => cancel(`FADE_SEND_${inputNum}_${zoneNum}`),
 		cancelAll: () => [...fades.keys()].forEach(cancel),
 	}
 }

@@ -77,6 +77,45 @@ export function setInputToZoneMute(inputNumber, zoneNumber, mute) {
 }
 
 /**
+ * Prepares MIDI string for setting a send level
+ * @param {SendType} type - SendType
+ * @param {Number} fromChNum - Source channel number (1-indexed)
+ * @param {Number} toChNum - Target channel number (1-indexed)
+ * @param {Number} level - Raw decimal level value (0-127)
+ * @returns {Buffer} Hex MIDI buffer ready to send
+ */
+export function setSendLevel(type, fromChNum, toChNum, level) {
+	if (checkIfValueOfEnum(type, SendType) == false) {
+		return
+	}
+
+	let chType = getChTypeOfSendType(type)
+	let sendChType = getSendChTypeOfSendType(type)
+
+	const command = [
+		Buffer.from([
+			0xf0,
+			0x00,
+			0x00,
+			0x1a,
+			0x50,
+			0x12,
+			0x01,
+			0x00,
+			chType,
+			0x02,
+			fromChNum - 1,
+			sendChType,
+			toChNum - 1,
+			level,
+			0xf7,
+		]),
+	]
+	log.debug('SetSendLevel', { type, chType, fromChNum, sendChType, toChNum, level }, command)
+	return command
+}
+
+/**
  * Prepares MIDI string for adjust send level action
  * @param {SendType} type - SendType
  * @param {Number} fromChNum - Source channel number (1-indexed)

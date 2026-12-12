@@ -9,7 +9,7 @@ const log = createLogger('Tracking')
  *
  * A channel is stored in state.trackedChannels[type] and has this shape:
  * { level, levelRevision, mute, subscriptions: Map<feedbackId, feedbackType>, sends: Map }
- * levelRevision counts received levels, so a caller can tell that a requested level has arrived.
+ * levelRevision counts received levels (channels and sends), so a caller can tell a requested level arrived.
  *
  * Sends use the same subscription model and are stored below their source
  * channel. Manual tracking is represented as a regular subscription whose ID
@@ -175,7 +175,7 @@ export function createTracking(state) {
 		let send = channel.sends.get(toChNum)
 		const isNew = !send?.initialized
 		if (!send) {
-			send = { level: 0, mute: false, initialized: false, subscriptions: new Map() }
+			send = { level: 0, levelRevision: 0, mute: false, initialized: false, subscriptions: new Map() }
 			channel.sends.set(toChNum, send)
 		}
 		// assign the feedback subscription to the send
@@ -245,7 +245,10 @@ export function createTracking(state) {
 	function setSend(type, fromChNum, toChNum, level, mute) {
 		const send = state.trackedChannels[type]?.get(fromChNum)?.sends.get(toChNum)
 		if (!send) return
-		if (level !== undefined) send.level = level
+		if (level !== undefined) {
+			send.level = level
+			send.levelRevision++
+		}
 		if (mute !== undefined) send.mute = mute
 		send.initialized = true // future addSend calls will return isNew=false
 	}
