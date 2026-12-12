@@ -9,6 +9,7 @@ import { configFields } from './src/config.js'
 import { trackAHMParams } from './src/state/AHMState.js'
 import { TCPClient } from './src/client/TCP.js'
 import { pollStateTimer } from './src/client/pollState.js'
+import { createFader } from './src/client/fade.js'
 import { initContext } from './src/context.js'
 import { createLogger } from './src/utility/log.js'
 
@@ -28,6 +29,7 @@ export default class ModuleInstance extends InstanceBase {
 
 		this.AHMState = trackAHMParams()
 		this.tcpClient = TCPClient()
+		this.fader = createFader()
 
 		this.configureRuntime()
 
@@ -42,6 +44,7 @@ export default class ModuleInstance extends InstanceBase {
 		this.tcpClient.onDisconnect(() => {
 			this.clearPollStartTimeout()
 			this.pollState.stop()
+			this.fader.cancelAll()
 			this.tcpClient.clearQueue()
 		})
 		// Init TCP connection
@@ -57,6 +60,7 @@ export default class ModuleInstance extends InstanceBase {
 	async destroy() {
 		this.clearPollStartTimeout()
 		this.pollState.stop()
+		this.fader.cancelAll()
 		this.tcpClient.clearQueue()
 		this.tcpClient.destroy()
 		this.AHMState.reset() // Clear out DSP state
@@ -66,6 +70,7 @@ export default class ModuleInstance extends InstanceBase {
 	async configUpdated(config) {
 		this.config = config
 
+		this.fader.cancelAll()
 		this.AHMState.reset() // Clear out DSP state
 
 		this.configureRuntime()
@@ -119,6 +124,7 @@ export default class ModuleInstance extends InstanceBase {
 				setVariableValues: (...a) => this.setVariableValues(...a),
 			},
 			poller: this.pollState,
+			fader: this.fader,
 		})
 	}
 

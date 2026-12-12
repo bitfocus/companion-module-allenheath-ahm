@@ -15,3 +15,9 @@ Users upgrading from the `2.x` module version should fill out the Manual Channel
 Level global variables are most likely used for button titles. There is no need to completely redo your setup, just input the input, zone, or control group number you need on the configuration page.
 
 Moving forward, we recommend you create a local variable to use a feedback (level, mute state) on a single button. This does not generate a global variable.
+
+## Fading Levels
+
+The **Fade Level** actions and **Fade Input to Zone Send Level** change a level gradually to the chosen level over the fade time (in milliseconds), instead of switching it at once. The fade starts from the level the AHM reports when the fade starts. A new level is sent at most every 100 ms.
+
+A fade stops when the same channel gets another fade, **Set Level**, or **Increment/Decrement**, when a preset is recalled, or when the connection is lost. The level stays where the fade stopped.
