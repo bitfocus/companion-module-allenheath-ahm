@@ -8,7 +8,8 @@ const log = createLogger('Tracking')
  * Manages the values and subscriptions of all tracked channels and sends.
  *
  * A channel is stored in state.trackedChannels[type] and has this shape:
- * { level, mute, subscriptions: Map<feedbackId, feedbackType>, sends: Map }
+ * { level, levelRevision, mute, subscriptions: Map<feedbackId, feedbackType>, sends: Map }
+ * levelRevision counts received levels (channels and sends), so a caller can tell a requested level arrived.
  *
  * Sends use the same subscription model and are stored below their source
  * channel. Manual tracking is represented as a regular subscription whose ID
@@ -21,7 +22,7 @@ export function createTracking(state) {
 	 * @returns {Object} Newly initialized channel state
 	 */
 	function createChannel() {
-		return { level: 0, mute: false, subscriptions: new Map(), sends: new Map() }
+		return { level: 0, levelRevision: 0, mute: false, subscriptions: new Map(), sends: new Map() }
 	}
 
 	/**
@@ -119,7 +120,10 @@ export function createTracking(state) {
 	function setChannel(type, chNumber, level, mute) {
 		const channel = state.trackedChannels[type]?.get(chNumber)
 		if (!channel) return
-		if (level !== undefined) channel.level = level
+		if (level !== undefined) {
+			channel.level = level
+			channel.levelRevision++
+		}
 		if (mute !== undefined) channel.mute = mute
 	}
 
@@ -171,7 +175,7 @@ export function createTracking(state) {
 		let send = channel.sends.get(toChNum)
 		const isNew = !send?.initialized
 		if (!send) {
-			send = { level: 0, mute: false, initialized: false, subscriptions: new Map() }
+			send = { level: 0, levelRevision: 0, mute: false, initialized: false, subscriptions: new Map() }
 			channel.sends.set(toChNum, send)
 		}
 		// assign the feedback subscription to the send
@@ -241,7 +245,10 @@ export function createTracking(state) {
 	function setSend(type, fromChNum, toChNum, level, mute) {
 		const send = state.trackedChannels[type]?.get(fromChNum)?.sends.get(toChNum)
 		if (!send) return
-		if (level !== undefined) send.level = level
+		if (level !== undefined) {
+			send.level = level
+			send.levelRevision++
+		}
 		if (mute !== undefined) send.mute = mute
 		send.initialized = true // future addSend calls will return isNew=false
 	}
