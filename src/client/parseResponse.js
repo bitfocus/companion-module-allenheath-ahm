@@ -23,6 +23,10 @@ const MUTE_HANDLERS = {
 	0x92: { type: ChannelType.ControlGroup, feedback: FeedbackId.ControlGroupMute, label: 'Control Group' },
 }
 
+/**
+ * Parses incoming data from AHM, saves state, and checks feedbacks
+ * @param {Buffer} data 
+ */
 export function parseResponse(data) {
 	const { companion, state, poller } = getContext()
 
